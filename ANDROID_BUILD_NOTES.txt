@@ -1,0 +1,22 @@
+FORE TOOLS — Android debug preparation
+
+Project layout:
+- app/main.py: main Kivy application
+- app/vid.py: embedded VID screen
+- app/android_saf.py: Android Storage Access Framework integration
+- modules/vid.py: preserved legacy module; not imported by the current app
+
+Android build:
+- buildozer.spec targets arm64-v8a.
+- .github/workflows/android-debug.yml builds a debug APK with GitHub Actions.
+- The workflow uploads the APK as an Actions artifact.
+
+VID Android behavior:
+- Video selection uses Android's system document picker.
+- Selected videos are copied into app-private cache for scanning and copy-mode processing.
+- Copy mode leaves originals unchanged and writes converted-name copies to the app output folder.
+- Rename mode requests an Android SAF rename of the original selected document, then updates the app cache copy.
+- Some document providers may refuse rename operations; the app reports an error instead of claiming success.
+- SAF access is limited to files/folders explicitly selected by the user.
+
+Important: Syntax checks only. This project has NOT yet been built or run on a real Android device.
