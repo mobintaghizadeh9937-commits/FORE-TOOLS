@@ -25,6 +25,20 @@ def fa_lines(lines):
         for line in lines
     )
 
+FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
+FONT_REGULAR = FONT_DIR / "DejaVuSans.ttf"
+FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
+
+FONT = "FORE"
+
+if FONT_REGULAR.exists() and FONT_BOLD.exists():
+    LabelBase.register(
+        name=FONT,
+        fn_regular=str(FONT_REGULAR),
+        fn_bold=str(FONT_BOLD)
+    )
+else:
+    FONT = "Roboto"
 
 
 Window.clearcolor = (1, 1, 1, 1)
