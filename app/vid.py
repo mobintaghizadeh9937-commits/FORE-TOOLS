@@ -60,19 +60,20 @@ def fa_wrapped(text, width=58):
 
 
 def get_persian_font():
-    paths = [
-        Path(r"C:\Windows\Fonts\tahoma.ttf"),
-        Path("/system/fonts/NotoNaskhArabic-Regular.ttf"),
-        Path("/system/fonts/NotoSansArabic-Regular.ttf"),
-        Path("/system/fonts/DroidSansFallback.ttf"),
-    ]
-    for item in paths:
-        if item.exists():
-            return str(item)
+    """Use bundled Unicode font with Persian and Latin coverage."""
+    base = Path(__file__).resolve().parent / "assets" / "fonts"
+    regular = base / "DejaVuSans.ttf"
+    bold = base / "DejaVuSans-Bold.ttf"
+    if regular.exists() and bold.exists():
+        from kivy.core.text import LabelBase
+        LabelBase.register(name="FORE", fn_regular=str(regular),
+                           fn_bold=str(bold))
+        return "FORE"
     return "Roboto"
 
 
 FONT = get_persian_font()
+
 VIDEO_EXTENSIONS = {
     ".mp4", ".mkv", ".mov", ".avi", ".3gp", ".3g2", ".webm",
     ".m4v", ".mpeg", ".mpg", ".wmv", ".flv", ".ts", ".mts",
@@ -700,7 +701,8 @@ class VIDScreen(BoxLayout):
             location_box = BoxLayout(orientation="vertical", padding=dp(12), spacing=dp(10))
             location_box.add_widget(make_label(fa("مسیر کامل پوشه خروجی"),
                 size=14, bold=True, halign="center", size_hint_y=None, height=dp(30)))
-            path_value = str(self.output_folder)
+            path_value = ("Movies/FORE TOOLS/VID" if platform == "android"
+                          else str(self.output_folder))
             location_box.add_widget(make_label(path_value, size=11, halign="left",
                 color=(.08, .15, .22, 1), size_hint_y=None, height=dp(58)))
             location_popup = Popup(title="OUTPUT ADDRESS", content=location_box,
@@ -748,9 +750,11 @@ class VIDScreen(BoxLayout):
 
     def _android_selection_ready(self, paths_or_error, append):
         if isinstance(paths_or_error, Exception):
-            self.status.text = fa("خطا در دریافت فایل از گوشی")
+            detail = str(paths_or_error).strip() or repr(paths_or_error)
+            self.status.text = fa("خطا در دریافت فایل: ") + detail[:180]
             self.status.color = (.82, .25, .25, 1)
             print("Android SAF picker error:", repr(paths_or_error))
+            self.show_android_error(detail)
             return
         if not paths_or_error:
             self.status.text = fa("فایلی انتخاب نشد")
@@ -976,6 +980,22 @@ class VIDScreen(BoxLayout):
                 progress_callback=lambda c,t,i=None,n=None:Clock.schedule_once(lambda dt,cc=c,tt=t,ii=i,nn=n:self.update_progress(cc,tt,ii,nn)),
                 cancel_event=self.cancel_event,
                 rename_handler=self._rename_android_source if platform == "android" else None)
+            if platform == "android" and self.mode == "copy":
+                try:
+                    from android_saf import publish_to_shared_movies
+                    published = []
+                    for source, cached_output in list(result["success"]):
+                        try:
+                            uri = publish_to_shared_movies(cached_output)
+                            published.append((source, cached_output, uri))
+                        except Exception as exc:
+                            result["errors"].append((source, f"ذخیره در حافظه مشترک ناموفق بود: {exc}"))
+                            result["success"].remove((source, cached_output))
+                    result["published"] = published
+                except Exception as exc:
+                    for source, cached_output in list(result["success"]):
+                        result["errors"].append((source, f"ذخیره در حافظه مشترک ناموفق بود: {exc}"))
+                    result["success"].clear()
             Clock.schedule_once(lambda dt:self.finish_processing(result))
         Thread(target=worker,daemon=True).start()
 
@@ -989,7 +1009,9 @@ class VIDScreen(BoxLayout):
         errors = len(result["errors"])
         ending = "پردازش لغو شد" if result.get("cancelled") else "پایان پردازش"
         self.status.text = fa(ending)
-        self.send_notification(ending, f"موفق: {ok} | ردشده: {skipped} | خطا: {errors}")
+        public_count = len(result.get("published", []))
+        extra = f" | ذخیره عمومی: {public_count}" if platform == "android" and self.mode == "copy" else ""
+        self.send_notification(ending, f"موفق: {ok} | ردشده: {skipped} | خطا: {errors}{extra}")
         # Mixed outcomes are not painted entirely red: only technical errors warn.
         if errors:
             self.status.color = (.78, .48, .10, 1)

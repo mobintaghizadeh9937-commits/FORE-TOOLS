@@ -99,7 +99,7 @@ class AndroidSafPicker:
         resolver = PythonActivity.mActivity.getContentResolver()
         cursor = resolver.query(uri, [OpenableColumns.DISPLAY_NAME], None, None, None)
         if cursor is None:
-            return 'video'
+            raise RuntimeError('فایل‌گردان گوشی نام فایل را برنگرداند؛ یک فایل محلی انتخاب کن.')
         try:
             if cursor.moveToFirst():
                 index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -126,11 +126,20 @@ class AndroidSafPicker:
                 index += 1
         descriptor = resolver.openFileDescriptor(uri, 'r')
         if descriptor is None:
-            return None
+            raise RuntimeError(f'اندروید نتوانست فایل را باز کند: {safe_name}')
         try:
-            fd = os.dup(descriptor.getFd())
-            with os.fdopen(fd, 'rb') as source, open(destination, 'wb') as target:
+            raw_fd = int(descriptor.getFd())
+            fd = os.dup(raw_fd)
+            with os.fdopen(fd, 'rb', closefd=True) as source, open(destination, 'wb') as target:
                 shutil.copyfileobj(source, target, 1024 * 1024)
+                target.flush()
+                os.fsync(target.fileno())
+        except Exception as exc:
+            try:
+                destination.unlink(missing_ok=True)
+            except Exception:
+                pass
+            raise RuntimeError(f'خواندن فایل «{safe_name}» ناموفق بود: {type(exc).__name__}: {exc}') from exc
         finally:
             descriptor.close()
         self.uri_by_path[str(destination)] = uri
@@ -223,3 +232,65 @@ class AndroidSafPicker:
         finally:
             cursor.close()
         return paths
+
+
+def publish_to_shared_movies(source_path):
+    """Publish a processed video into Movies/FORE TOOLS/VID using MediaStore.
+
+    Android 10+ creates the public directory automatically through RELATIVE_PATH;
+    no broad storage permission is required for files created by this app.
+    """
+    import mimetypes
+    from jnius import autoclass
+    from android import api_version
+
+    if int(api_version) < 29:
+        raise RuntimeError("ذخیره در پوشه مشترک برای اندرویدهای قدیمی‌تر از 10 هنوز پشتیبانی نمی‌شود.")
+
+    source = Path(source_path)
+    PythonActivity = autoclass('org.kivy.android.PythonActivity')
+    MediaStore = autoclass('android.provider.MediaStore')
+    ContentValues = autoclass('android.content.ContentValues')
+    MediaColumns = autoclass('android.provider.MediaStore$MediaColumns')
+    resolver = PythonActivity.mActivity.getContentResolver()
+
+    mime = mimetypes.guess_type(source.name)[0] or 'video/mp4'
+    values = ContentValues()
+    values.put(MediaColumns.DISPLAY_NAME, source.name)
+    values.put(MediaColumns.MIME_TYPE, mime)
+    values.put(MediaColumns.RELATIVE_PATH, 'Movies/FORE TOOLS/VID')
+    values.put(MediaColumns.IS_PENDING, 1)
+
+    collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    uri = resolver.insert(collection, values)
+    if uri is None:
+        raise RuntimeError("اندروید نتوانست فایل خروجی را در حافظه مشترک ایجاد کند.")
+
+    descriptor = None
+    try:
+        descriptor = resolver.openFileDescriptor(uri, 'w')
+        if descriptor is None:
+            raise RuntimeError("امکان نوشتن فایل خروجی در حافظه مشترک وجود ندارد.")
+        fd = os.dup(int(descriptor.getFd()))
+        with open(source, 'rb') as src, os.fdopen(fd, 'wb', closefd=True) as dst:
+            shutil.copyfileobj(src, dst, 1024 * 1024)
+            dst.flush()
+            os.fsync(dst.fileno())
+        descriptor.close()
+        descriptor = None
+        ready = ContentValues()
+        ready.put(MediaColumns.IS_PENDING, 0)
+        resolver.update(uri, ready, None, None)
+        return str(uri.toString())
+    except Exception:
+        try:
+            resolver.delete(uri, None, None)
+        except Exception:
+            pass
+        raise
+    finally:
+        if descriptor is not None:
+            try:
+                descriptor.close()
+            except Exception:
+                pass

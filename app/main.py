@@ -4,6 +4,7 @@ from pathlib import Path
 from kivy.app import App
 from kivy.metrics import dp, sp
 from kivy.core.window import Window
+from kivy.core.text import LabelBase
 from kivy.utils import platform
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -11,7 +12,6 @@ from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 from kivy.uix.screenmanager import Screen, ScreenManager, NoTransition
 
-from vid import VIDScreen
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
 
@@ -26,14 +26,6 @@ def fa_lines(lines):
     )
 
 
-if platform == "android":
-    FONT = "/system/fonts/NotoNaskhArabic-Regular.ttf"
-    if not Path(FONT).exists():
-        FONT = "Roboto"
-else:
-    FONT = "C:/Windows/Fonts/tahoma.ttf"
-    if not Path(FONT).exists():
-        FONT = ""
 
 Window.clearcolor = (1, 1, 1, 1)
 if platform != "android":
@@ -393,14 +385,16 @@ class ForeTools(App):
 
         home_screen.add_widget(root)
         self.screen_manager.add_widget(home_screen)
-        vid_screen_page = Screen(name="vid")
-        self.vid_screen = VIDScreen(on_back=self.go_home)
-        vid_screen_page.add_widget(self.vid_screen)
-        self.screen_manager.add_widget(vid_screen_page)
         return self.screen_manager
 
     def open_tool(self, tool_name):
         if tool_name == "VID":
+            if not self.screen_manager.has_screen("vid"):
+                from vid import VIDScreen
+                vid_screen_page = Screen(name="vid")
+                self.vid_screen = VIDScreen(on_back=self.go_home)
+                vid_screen_page.add_widget(self.vid_screen)
+                self.screen_manager.add_widget(vid_screen_page)
             self.screen_manager.current = "vid"
         else:
             print("Tool not integrated yet:", tool_name)

@@ -13,9 +13,9 @@ orientation = portrait
 fullscreen = 0
 
 # Android build target. arm64-v8a matches the Honor 90 Lite.
-android.api = 33
+android.api = 35
 android.minapi = 23
-android.ndk = 25b
+android.ndk = 27c
 android.archs = arm64-v8a
 android.private_storage = True
 android.allow_backup = False
@@ -28,3 +28,7 @@ android.enable_androidx = True
 [buildozer]
 log_level = 2
 warn_on_root = 1
+
+# Branded high-resolution Android launcher icon and native startup screen.
+icon.filename = %(source.dir)s/assets/fore_icon.png
+presplash.filename = %(source.dir)s/assets/fore_presplash.png
