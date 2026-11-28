@@ -44,8 +44,7 @@ jobs:
       - name: Build debug APK
         run: buildozer -v android debug
         env:
-          BUILDOZER_WARN_ON_ROOT: '0'
-          P4A_PYTHON3_VERSION: '3.11.9'
+          BUILDOZER_WARN_ON_ROOT: '0'  
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
