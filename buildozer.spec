@@ -7,7 +7,7 @@ package.domain = org.foretools
 source.dir = app
 source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,txt
 version = 0.1.0
-requirements = python3,kivy==2.3.0,arabic-reshaper,python-bidi,plyer,pyjnius
+requirements = python3==3.11.9,hostpython3==3.11.9,kivy==2.3.0,arabic-reshaper,python-bidi,plyer,pyjnius
 p4a.branch = master
 orientation = portrait
 fullscreen = 0
