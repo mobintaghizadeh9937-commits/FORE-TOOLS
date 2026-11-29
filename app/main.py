@@ -11,6 +11,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
+from kivy.uix.image import Image as KivyImage
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import Screen, ScreenManager, NoTransition
 from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
@@ -57,44 +58,22 @@ TOOLS = [
 ]
 
 
-class ToolIcon(Widget):
-    def __init__(self, tool, **kwargs):
-        super().__init__(**kwargs)
-        self.tool = tool
-        self.bind(pos=self.draw_icon, size=self.draw_icon)
+class ToolIcon(BoxLayout):
+    """Display the user's supplied reference icon crops without redrawing them."""
+    ICON_FILES = {
+        "COMP": "comp.png",
+        "VID": "calendar.png",
+        "MARK": "calendar.png",
+        "MERGE": "merge.png",
+        "IMG": "picture.png",
+        "WRITE": "picture.png",
+    }
 
-    def draw_icon(self, *_):
-        self.canvas.clear()
-        x, y = self.center
-        unit = min(self.width, self.height, dp(58))
-        scale = unit / dp(48)
-        d = lambda n: dp(n) * scale
-        l, b = x - unit / 2, y - unit / 2
-        with self.canvas:
-            Color(0.035, 0.10, 0.13, 1)
-            if self.tool in ("MARK", "VID"):
-                Line(rounded_rectangle=(l+d(7), b+d(5), d(34), d(34), d(4)), width=2.1)
-                Line(points=[l+d(7), b+d(29), l+d(41), b+d(29)], width=2.1)
-                Line(points=[l+d(15), b+d(42), l+d(15), b+d(35)], width=2.2)
-                Line(points=[l+d(33), b+d(42), l+d(33), b+d(35)], width=2.2)
-                for yy in (b+d(22), b+d(15), b+d(9)):
-                    for xx in (l+d(15), l+d(24), l+d(33)):
-                        Ellipse(pos=(xx-d(1.2), yy-d(1.2)), size=(d(2.4), d(2.4)))
-            elif self.tool == "COMP":
-                Line(rounded_rectangle=(l+d(7), b+d(7), d(34), d(27), d(4)), width=2.1)
-                Line(points=[l+d(7), b+d(29), l+d(12), b+d(39), l+d(36), b+d(39), l+d(41), b+d(29)], width=2.1)
-                Line(points=[l+d(7), b+d(29), l+d(41), b+d(29)], width=2.1)
-                for xx in (l+d(13), l+d(23), l+d(33)):
-                    Line(points=[xx, b+d(29), xx+d(4), b+d(39)], width=1.7)
-            elif self.tool in ("IMG", "WRITE"):
-                Line(rounded_rectangle=(l+d(6), b+d(5), d(36), d(38), d(4)), width=2.1)
-                Ellipse(pos=(l+d(28), b+d(28)), size=(d(5), d(5)))
-                Line(points=[l+d(10), b+d(11), l+d(19), b+d(22), l+d(25), b+d(16), l+d(36), b+d(27)], width=2.1)
-            elif self.tool == "MERGE":
-                Line(rounded_rectangle=(l+d(4), b+d(25), d(17), d(17), d(4)), width=2.1)
-                Line(rounded_rectangle=(l+d(27), b+d(5), d(17), d(17), d(4)), width=2.1)
-                Line(points=[l+d(20), b+d(34), l+d(27), b+d(27), l+d(27), b+d(20)], width=2.1)
-                Line(points=[l+d(22), b+d(20), l+d(27), b+d(27), l+d(32), b+d(20)], width=2.1)
+    def __init__(self, tool, **kwargs):
+        super().__init__(orientation="vertical", **kwargs)
+        icon_path = Path(__file__).resolve().parent / "assets" / "icons" / self.ICON_FILES[tool]
+        self.add_widget(KivyImage(source=str(icon_path), allow_stretch=True,
+                                  keep_ratio=True))
 
 
 class ToolCard(ButtonBehavior, BoxLayout):
@@ -230,7 +209,7 @@ class ForeTools(App):
         # Two columns on phones; three columns on wider screens.
         self.grid.cols = 3 if width >= dp(700) else 2
         columns = self.grid.cols
-        card_height = dp(122 if compact else (150 if columns == 2 else 160))
+        card_height = dp(112 if compact else (150 if columns == 2 else 160))
         for card in self.cards:
             card.height = card_height
 

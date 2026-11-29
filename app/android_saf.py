@@ -32,6 +32,7 @@ class AndroidSafPicker:
         self.duplicate_count = 0
 
     def open_files(self, append=False):
+        self.duplicate_count = 0
         from jnius import autoclass
         Intent = autoclass('android.content.Intent')
         intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -41,6 +42,7 @@ class AndroidSafPicker:
         self._launch(intent, self.REQUEST_FILES, append)
 
     def open_folder(self, append=False):
+        self.duplicate_count = 0
         from jnius import autoclass
         Intent = autoclass('android.content.Intent')
         intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -278,11 +280,17 @@ def publish_to_shared_movies(source_path):
     MediaColumns = autoclass('android.provider.MediaStore$MediaColumns')
     resolver = PythonActivity.mActivity.getContentResolver()
 
+    # Pyjnius can select ContentValues.put(String, byte[]) for Python str
+    # on some Android builds. Pass explicit Java String/Integer objects so
+    # the String overload is selected reliably.
+    JavaString = autoclass('java.lang.String')
+    JavaInteger = autoclass('java.lang.Integer')
     values = ContentValues()
-    values.put(MediaColumns.DISPLAY_NAME, source.name)
-    values.put(MediaColumns.MIME_TYPE, mimetypes.guess_type(source.name)[0] or 'video/mp4')
-    values.put(MediaColumns.RELATIVE_PATH, 'Movies/FORE TOOLS/VID')
-    values.put(MediaColumns.IS_PENDING, 1)
+    values.put(JavaString(MediaColumns.DISPLAY_NAME), JavaString(source.name))
+    values.put(JavaString(MediaColumns.MIME_TYPE), JavaString(
+        mimetypes.guess_type(source.name)[0] or 'video/mp4'))
+    values.put(JavaString(MediaColumns.RELATIVE_PATH), JavaString('Movies/FORE TOOLS/VID/'))
+    values.put(JavaString(MediaColumns.IS_PENDING), JavaInteger(1))
 
     uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
     if uri is None:
@@ -302,7 +310,7 @@ def publish_to_shared_movies(source_path):
         descriptor = None
 
         ready = ContentValues()
-        ready.put(MediaColumns.IS_PENDING, 0)
+        ready.put(JavaString(MediaColumns.IS_PENDING), JavaInteger(0))
         resolver.update(uri, ready, None, None)
         return str(uri.toString())
     except Exception:
