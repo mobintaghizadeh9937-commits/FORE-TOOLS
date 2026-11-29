@@ -1,18 +1,18 @@
-
 from pathlib import Path
 
 from kivy.app import App
-from kivy.metrics import dp, sp
+from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.core.text import LabelBase
+from kivy.metrics import dp, sp
 from kivy.utils import platform
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import Screen, ScreenManager, NoTransition
-
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
 
 import arabic_reshaper
@@ -21,30 +21,28 @@ from bidi.algorithm import get_display
 
 def fa_lines(lines):
     return "\n".join(
-        get_display(arabic_reshaper.reshape(line), base_dir="R")
+        get_display(arabic_reshaper.reshape(str(line)), base_dir="R")
         for line in lines
     )
+
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FONT_REGULAR = FONT_DIR / "DejaVuSans.ttf"
 FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
-
 FONT = "FORE"
 
 if FONT_REGULAR.exists() and FONT_BOLD.exists():
     LabelBase.register(
         name=FONT,
         fn_regular=str(FONT_REGULAR),
-        fn_bold=str(FONT_BOLD)
+        fn_bold=str(FONT_BOLD),
     )
 else:
     FONT = "Roboto"
 
-
-Window.clearcolor = (1, 1, 1, 1)
+Window.clearcolor = (0.965, 0.975, 0.98, 1)
 if platform != "android":
     Window.size = (900, 800)
-
 
 TOOLS = [
     ("COMP", ["فشرده‌سازی ویدیو"]),
@@ -56,242 +54,97 @@ TOOLS = [
 ]
 
 
-
 class ToolIcon(Widget):
-
     def __init__(self, tool, **kwargs):
         super().__init__(**kwargs)
         self.tool = tool
         self.bind(pos=self.draw_icon, size=self.draw_icon)
 
-    def draw_icon(self, *args):
+    def draw_icon(self, *_):
         self.canvas.clear()
-
         x, y = self.center
-        w = dp(48)
-        h = dp(48)
-
-        l = x - w / 2
-        b = y - h / 2
+        unit = min(self.width, self.height, dp(58))
+        scale = unit / dp(48)
+        w = h = unit
+        l, b = x - w / 2, y - h / 2
+        d = lambda n: dp(n) * scale
 
         with self.canvas:
-            Color(0.015, 0.015, 0.015, 1)
-
+            Color(0.04, 0.12, 0.16, 1)
             if self.tool == "COMP":
-                # Clapperboard - reference style
-                Line(
-                    rounded_rectangle=(
-                        l + 5, b + 3, w - 10, h - 13, dp(7)
-                    ),
-                    width=2.1
-                )
-
-                Line(
-                    points=[
-                        l + 6, b + h - 12,
-                        l + 12, b + h - 3,
-                        l + w - 6, b + h - 3,
-                        l + w - 12, b + h - 12
-                    ],
-                    close=True,
-                    width=2.1
-                )
-
+                Line(rounded_rectangle=(l+d(5), b+d(3), w-d(10), h-d(13), d(7)), width=2)
+                Line(points=[l+d(6), b+h-d(12), l+d(12), b+h-d(3),
+                             l+w-d(6), b+h-d(3), l+w-d(12), b+h-d(12)],
+                     close=True, width=2)
                 for i in range(3):
-                    Line(
-                        points=[
-                            l + 13 + i * 11, b + h - 12,
-                            l + 17 + i * 11, b + h - 3
-                        ],
-                        width=1.9
-                    )
-
+                    Line(points=[l+d(13+i*11), b+h-d(12),
+                                 l+d(17+i*11), b+h-d(3)], width=1.8)
             elif self.tool in ("MARK", "VID"):
-                # Calendar
-                Line(
-                    rounded_rectangle=(
-                        l + 5, b + 4, w - 10, h - 8, dp(5)
-                    ),
-                    width=2.2
-                )
-
-                Line(
-                    points=[
-                        l + 14, b + h - 2,
-                        l + 14, b + h + 5
-                    ],
-                    width=2.5
-                )
-
-                Line(
-                    points=[
-                        l + w - 14, b + h - 2,
-                        l + w - 14, b + h + 5
-                    ],
-                    width=2.5
-                )
-
-                Line(
-                    points=[
-                        l + 6, b + h - 14,
-                        l + w - 6, b + h - 14
-                    ],
-                    width=2
-                )
-
+                Line(rounded_rectangle=(l+d(5), b+d(4), w-d(10), h-d(8), d(5)), width=2)
+                Line(points=[l+d(14), b+h-d(2), l+d(14), b+h+d(5)], width=2)
+                Line(points=[l+w-d(14), b+h-d(2), l+w-d(14), b+h+d(5)], width=2)
+                Line(points=[l+d(6), b+h-d(14), l+w-d(6), b+h-d(14)], width=2)
                 for row in range(2):
                     for col in range(3):
-                        Ellipse(
-                            pos=(
-                                l + 12 + col * 10,
-                                b + 11 + row * 10
-                            ),
-                            size=(dp(3.5), dp(3.5))
-                        )
-
+                        Ellipse(pos=(l+d(12+col*10), b+d(11+row*10)),
+                                size=(d(3.5), d(3.5)))
                 if self.tool == "VID":
-                    Line(
-                        points=[
-                            x - 4, y - 5,
-                            x + 5, y,
-                            x - 4, y + 5
-                        ],
-                        close=True,
-                        width=1.8
-                    )
-
+                    Line(points=[x-d(4), y-d(5), x+d(5), y, x-d(4), y+d(5)],
+                         close=True, width=1.8)
             elif self.tool in ("IMG", "WRITE"):
-                # Photo frame
-                Line(
-                    rounded_rectangle=(
-                        l + 5, b + 4, w - 10, h - 8, dp(5)
-                    ),
-                    width=2.2
-                )
-
-                Ellipse(
-                    pos=(x + 5, y + 7),
-                    size=(dp(7), dp(7))
-                )
-
-                Line(
-                    points=[
-                        l + 10, b + 12,
-                        l + 20, b + 23,
-                        l + 27, b + 16,
-                        l + w - 10, b + 29
-                    ],
-                    width=2.5
-                )
-
+                Line(rounded_rectangle=(l+d(5), b+d(4), w-d(10), h-d(8), d(5)), width=2)
+                Ellipse(pos=(x+d(5), y+d(7)), size=(d(7), d(7)))
+                Line(points=[l+d(10), b+d(12), l+d(20), b+d(23),
+                             l+d(27), b+d(16), l+w-d(10), b+d(29)], width=2.2)
                 if self.tool == "WRITE":
-                    Line(
-                        points=[
-                            l + 9, b - 2,
-                            l + w - 9, b - 2
-                        ],
-                        width=2
-                    )
-
+                    Line(points=[l+d(9), b-d(2), l+w-d(9), b-d(2)], width=2)
             elif self.tool == "MERGE":
-                # Two rounded frames + connecting arrow
-                Line(
-                    rounded_rectangle=(
-                        l + 3, b + 23, dp(20), dp(21), dp(5)
-                    ),
-                    width=2.2
-                )
-
-                Line(
-                    rounded_rectangle=(
-                        l + 25, b + 3, dp(20), dp(21), dp(5)
-                    ),
-                    width=2.2
-                )
-
-                Line(
-                    points=[
-                        l + 13, b + 22,
-                        l + 13, b + 15,
-                        l + 28, b + 15,
-                        l + 28, b + 9
-                    ],
-                    width=2.2
-                )
-
-                Line(
-                    points=[
-                        l + 23, b + 14,
-                        l + 28, b + 9,
-                        l + 33, b + 14
-                    ],
-                    width=2.2
-                )
-
+                Line(rounded_rectangle=(l+d(3), b+d(23), d(20), d(21), d(5)), width=2)
+                Line(rounded_rectangle=(l+d(25), b+d(3), d(20), d(21), d(5)), width=2)
+                Line(points=[l+d(13), b+d(22), l+d(13), b+d(15),
+                             l+d(28), b+d(15), l+d(28), b+d(9)], width=2)
+                Line(points=[l+d(23), b+d(14), l+d(28), b+d(9), l+d(33), b+d(14)], width=2)
 
 
 class ToolCard(ButtonBehavior, BoxLayout):
-
     def __init__(self, name, description, on_select=None, **kwargs):
         super().__init__(
             orientation="vertical",
-            padding=(dp(8), dp(8)),
-            spacing=dp(2),
+            padding=(dp(7), dp(7)),
+            spacing=dp(3),
             **kwargs
         )
-
         self.tool_name = name
         self.on_select = on_select
-
         with self.canvas.before:
             Color(0.88, 0.94, 0.97, 1)
-            self.bg = RoundedRectangle(
-                pos=self.pos,
-                size=self.size,
-                radius=[dp(24)]
-            )
+            self.bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(18)])
+            Color(0.76, 0.84, 0.88, 1)
+            self.outline = Line(rounded_rectangle=(self.x, self.y, self.width,
+                                                   self.height, dp(18)), width=1)
+        self.bind(pos=self._update_bg, size=self._update_bg)
 
-        self.bind(pos=self.update_bg, size=self.update_bg)
-
-        self.add_widget(ToolIcon(
-            name,
-            size_hint=(1, 0.36)
-        ))
-
+        self.add_widget(ToolIcon(name, size_hint=(1, 0.43)))
         self.add_widget(Label(
-            text=name,
-            font_size=sp(24),
-            bold=True,
-            color=(0.02, 0.02, 0.02, 1),
-            font_name=FONT,
-            size_hint=(1, 0.27)
+            text=name, font_name=FONT, font_size=sp(20), bold=True,
+            color=(0.02, 0.08, 0.10, 1), size_hint=(1, 0.25)
         ))
-
         self.description = Label(
-            text=fa_lines(description),
-            font_size=sp(13),
-            line_height=1.3,
-            color=(0.32, 0.32, 0.32, 1),
-            font_name=FONT,
-            halign="center",
-            valign="middle",
-            size_hint=(1, 0.37)
+            text=fa_lines(description), font_name=FONT, font_size=sp(12),
+            color=(0.28, 0.34, 0.37, 1), halign="center", valign="middle",
+            size_hint=(1, 0.32)
         )
-
-        self.description.bind(
-            size=self.update_description
-        )
+        self.description.bind(size=self._update_description)
         self.add_widget(self.description)
 
-    def update_description(self, instance, value):
-        instance.text_size = (
-            instance.width - dp(12),
-            instance.height
-        )
+    def _update_description(self, instance, _):
+        instance.text_size = (max(0, instance.width - dp(8)), instance.height)
 
-    def update_bg(self, *args):
-        self.bg.pos = self.pos
-        self.bg.size = self.size
+    def _update_bg(self, *_):
+        self.bg.pos, self.bg.size = self.pos, self.size
+        self.outline.rounded_rectangle = (
+            self.x, self.y, self.width, self.height, dp(18)
+        )
 
     def on_release(self):
         if callable(self.on_select):
@@ -299,124 +152,114 @@ class ToolCard(ButtonBehavior, BoxLayout):
 
 
 class ForeTools(App):
+    title = "FORE TOOLS"
 
     def build(self):
         Window.bind(on_keyboard=self._on_keyboard)
         self.screen_manager = ScreenManager(transition=NoTransition())
-        home_screen = Screen(name="home")
+        home = Screen(name="home")
 
-        root = BoxLayout(
+        self.root_layout = BoxLayout(
             orientation="vertical",
-            padding=dp(25),
-            spacing=dp(12)
+            padding=[dp(12), dp(10), dp(12), dp(8)],
+            spacing=dp(6),
         )
-
-        with root.canvas.before:
-            Color(1, 1, 1, 1)
-            self.background = RoundedRectangle(
-                pos=root.pos,
-                size=root.size,
-                radius=[dp(28)]
+        with self.root_layout.canvas.before:
+            Color(0.965, 0.975, 0.98, 1)
+            self.root_bg = RoundedRectangle(
+                pos=self.root_layout.pos, size=self.root_layout.size,
+                radius=[dp(20)]
             )
+        self.root_layout.bind(pos=self._update_root_bg, size=self._update_root_bg)
 
-            Color(0.88, 0.88, 0.88, 1)
-            self.border = Line(
-                rounded_rectangle=(
-                    root.x, root.y,
-                    root.width, root.height,
-                    dp(28)
-                ),
-                width=1.2
-            )
-
-        def update_background(instance, value):
-            self.background.pos = instance.pos
-            self.background.size = instance.size
-            self.border.rounded_rectangle = (
-                instance.x, instance.y,
-                instance.width, instance.height,
-                dp(28)
-            )
-
-        root.bind(pos=update_background, size=update_background)
-
-        root.add_widget(Label(
-            text="FORE TOOLS",
-            font_size=sp(43),
-            bold=True,
-            color=(0, 0, 0, 1),
-            font_name=FONT,
-            size_hint_y=None,
-            height=dp(75)
-        ))
-
-        root.add_widget(Label(
-            text="MEDIA MANAGEMENT SUITE",
-            font_size=sp(19),
-            color=(0.35, 0.35, 0.35, 1),
-            font_name=FONT,
-            size_hint_y=None,
-            height=dp(40)
-        ))
-
-        grid = GridLayout(
-            cols=2,
-            rows=3,
-            spacing=dp(15),
-            size_hint_y=1
+        self.header = Label(
+            text="FORE TOOLS", font_name=FONT, font_size=sp(34),
+            bold=True, color=(0.02, 0.08, 0.10, 1),
+            size_hint_y=None, height=dp(58)
         )
+        self.root_layout.add_widget(self.header)
+        self.subtitle = Label(
+            text="MEDIA MANAGEMENT SUITE", font_name=FONT,
+            font_size=sp(14), color=(0.30, 0.37, 0.40, 1),
+            size_hint_y=None, height=dp(28)
+        )
+        self.root_layout.add_widget(self.subtitle)
 
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
+        self.grid = GridLayout(
+            cols=2, spacing=dp(10), padding=(dp(2), dp(5)),
+            size_hint_y=None
+        )
+        self.grid.bind(minimum_height=self.grid.setter("height"))
+        self.cards = []
         for name, description in TOOLS:
-            grid.add_widget(ToolCard(
-                name, description,
-                on_select=self.open_tool
-            ))
+            card = ToolCard(name, description, on_select=self.open_tool,
+                            size_hint=(1, None), height=dp(150))
+            self.cards.append(card)
+            self.grid.add_widget(card)
+        scroll.add_widget(self.grid)
+        self.root_layout.add_widget(scroll)
 
-        root.add_widget(grid)
-
-        footer = BoxLayout(
-            orientation="vertical",
-            size_hint_y=None,
-            height=dp(58),
-            spacing=dp(2)
-        )
-
+        footer = BoxLayout(orientation="vertical", size_hint_y=None,
+                           height=dp(42), spacing=dp(1))
         footer.add_widget(Label(
-            text="FORE TOOLS  |  VERSION 1.0.0",
-            font_size=sp(12),
-            color=(0.40, 0.40, 0.40, 1),
-            font_name=FONT
+            text="FORE TOOLS  |  VERSION 1.0.0", font_name=FONT,
+            font_size=sp(10), color=(0.40, 0.44, 0.46, 1)
         ))
-
         footer.add_widget(Label(
             text=fa_lines(["ساخته شده توسط Mobin Taghizadeh"]),
-            font_size=sp(12),
-            color=(0.40, 0.40, 0.40, 1),
-            font_name=FONT
+            font_name=FONT, font_size=sp(10),
+            color=(0.40, 0.44, 0.46, 1)
         ))
+        self.root_layout.add_widget(footer)
 
-        root.add_widget(footer)
-
-        home_screen.add_widget(root)
-        self.screen_manager.add_widget(home_screen)
+        home.add_widget(self.root_layout)
+        self.screen_manager.add_widget(home)
+        Window.bind(size=self._adapt_layout)
+        Clock.schedule_once(self._adapt_layout, 0)
         return self.screen_manager
 
+    def _update_root_bg(self, *_):
+        self.root_bg.pos = self.root_layout.pos
+        self.root_bg.size = self.root_layout.size
+
+    def _adapt_layout(self, *_):
+        width, height = Window.size
+        compact = height < dp(700) or width < dp(380)
+        self.root_layout.padding = [dp(9 if compact else 16),
+                                    dp(7 if compact else 12),
+                                    dp(9 if compact else 16),
+                                    dp(6)]
+        self.root_layout.spacing = dp(4 if compact else 8)
+        self.header.height = dp(46 if compact else 62)
+        self.header.font_size = sp(27 if compact else 36)
+        self.subtitle.height = dp(22 if compact else 30)
+        self.subtitle.font_size = sp(11 if compact else 15)
+
+        # Two columns on phones; three columns on wider screens.
+        self.grid.cols = 3 if width >= dp(700) else 2
+        columns = self.grid.cols
+        card_height = dp(122 if compact else (150 if columns == 2 else 160))
+        for card in self.cards:
+            card.height = card_height
+
     def open_tool(self, tool_name):
-        if tool_name == "VID":
-            if not self.screen_manager.has_screen("vid"):
-                from vid import VIDScreen
-                vid_screen_page = Screen(name="vid")
-                self.vid_screen = VIDScreen(on_back=self.go_home)
-                vid_screen_page.add_widget(self.vid_screen)
-                self.screen_manager.add_widget(vid_screen_page)
-            self.screen_manager.current = "vid"
-        else:
-            print("Tool not integrated yet:", tool_name)
+        if tool_name != "VID":
+            # Other five modules are not present in the current repository.
+            print("Module not integrated in repository:", tool_name)
+            return
+        if not self.screen_manager.has_screen("vid"):
+            from vid import VIDScreen
+            page = Screen(name="vid")
+            self.vid_screen = VIDScreen(on_back=self.go_home)
+            page.add_widget(self.vid_screen)
+            self.screen_manager.add_widget(page)
+        self.screen_manager.current = "vid"
 
     def go_home(self):
         self.screen_manager.current = "home"
 
-    def _on_keyboard(self, window, key, *args):
+    def _on_keyboard(self, window, key, *_):
         if key == 27 and hasattr(self, "screen_manager"):
             if self.screen_manager.current == "vid":
                 self.go_home()
