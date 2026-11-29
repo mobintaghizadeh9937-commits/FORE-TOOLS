@@ -1,22 +1,19 @@
-FORE TOOLS — Android debug preparation
+FORE TOOLS - VID Android test build notes
 
-Project layout:
-- app/main.py: main Kivy application
-- app/vid.py: embedded VID screen
-- app/android_saf.py: Android Storage Access Framework integration
-- modules/vid.py: preserved legacy module; not imported by the current app
+Current test scope: the VID module only. The other five modules are intentionally not integrated yet.
 
-Android build:
-- buildozer.spec targets arm64-v8a.
-- .github/workflows/android-debug.yml builds a debug APK with GitHub Actions.
-- The workflow uploads the APK as an Actions artifact.
+Changes in this revision:
+- Bundled Noto Sans Arabic regular/bold fonts and selected them for Persian UI text.
+- Reworked home-screen line icons to match the supplied calendar, clapperboard, image, and merge-arrow references.
+- Made Android SAF duplicate detection use the selected document URI across repeated picker openings, rather than the temporary cache filename.
+- Kept folder scanning limited to direct children (no recursive traversal).
+- Ensured the app-private output workspace and VID output directory tree are created before processing.
+- Added a GitHub Actions cache for the Android debug keystore so successive builds retain the same signing identity and can update-install over the previous build.
 
-VID Android behavior:
-- Video selection uses Android's system document picker.
-- Selected videos are copied into app-private cache for scanning and copy-mode processing.
-- Copy mode leaves originals unchanged and writes converted-name copies to the app output folder.
-- Rename mode requests an Android SAF rename of the original selected document, then updates the app cache copy.
-- Some document providers may refuse rename operations; the app reports an error instead of claiming success.
-- SAF access is limited to files/folders explicitly selected by the user.
+Android output:
+- Temporary work files: app-private storage.
+- Final copied videos: Movies/FORE TOOLS/VID (created by MediaStore when the first output is published).
 
-Important: Syntax checks only. This project has NOT yet been built or run on a real Android device.
+Important:
+- The first APK built with the newly persisted debug key may require uninstalling an older APK signed with the previous temporary key. After the workflow cache is established, later builds should keep the same signer.
+- The project has passed Python syntax compilation in this preparation environment, but it has not been built or runtime-tested on a physical Android device. Verify the generated APK before treating it as final.

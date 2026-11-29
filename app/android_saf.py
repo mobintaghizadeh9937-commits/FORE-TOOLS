@@ -22,12 +22,14 @@ class AndroidSafPicker:
     REQUEST_FILES = 7301
     REQUEST_FOLDER = 7302
 
-    def __init__(self, callback):
+    def __init__(self, callback, shared_uri_by_path=None):
         self.callback = callback
         self._activity = None
         self._request_code = None
         self._append = False
-        self.uri_by_path = {}
+        self.uri_by_path = shared_uri_by_path if shared_uri_by_path is not None else {}
+        self._seen_uris = {str(uri.toString()) for uri in self.uri_by_path.values()}
+        self.duplicate_count = 0
 
     def open_files(self, append=False):
         from jnius import autoclass
@@ -115,6 +117,10 @@ class AndroidSafPicker:
         return 'video'
 
     def _copy_uri(self, uri, display_name):
+        uri_key = str(uri.toString())
+        if uri_key in self._seen_uris:
+            self.duplicate_count += 1
+            return None
         from jnius import autoclass
         PythonActivity = autoclass('org.kivy.android.PythonActivity')
         resolver = PythonActivity.mActivity.getContentResolver()
@@ -155,6 +161,7 @@ class AndroidSafPicker:
             descriptor.close()
 
         self.uri_by_path[str(destination)] = uri
+        self._seen_uris.add(uri_key)
         return str(destination)
 
     def rename_document(self, cached_path, new_name):

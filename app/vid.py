@@ -62,8 +62,11 @@ def fa_wrapped(text, width=58):
 def get_persian_font():
     """Use bundled Unicode font with Persian and Latin coverage."""
     base = Path(__file__).resolve().parent / "assets" / "fonts"
-    regular = base / "DejaVuSans.ttf"
-    bold = base / "DejaVuSans-Bold.ttf"
+    regular = base / "NotoSansArabic-Regular.ttf"
+    bold = base / "NotoSansArabic-Bold.ttf"
+    if not regular.exists() or not bold.exists():
+        regular = base / "DejaVuSans.ttf"
+        bold = base / "DejaVuSans-Bold.ttf"
     if regular.exists() and bold.exists():
         from kivy.core.text import LabelBase
         LabelBase.register(name="FORE", fn_regular=str(regular),
@@ -186,17 +189,11 @@ def collect_videos(paths):
 
 def default_output_directory():
     if platform == "android":
+        # Temporary processing workspace is app-private; final files are published
+        # separately to the public Movies/FORE TOOLS/VID MediaStore directory.
         app = App.get_running_app()
         base = Path(app.user_data_dir) if app is not None else Path.home()
-        try:
-            from jnius import autoclass
-            PythonActivity = autoclass("org.kivy.android.PythonActivity")
-            external = PythonActivity.mActivity.getExternalFilesDir("FORE TOOLS/VID")
-            if external is not None:
-                base = Path(str(external.getAbsolutePath())).parent.parent
-        except Exception:
-            pass
-        output = base / "FORE TOOLS" / "VID"
+        output = base / "output" / "FORE TOOLS" / "VID"
     else:
         docs = Path.home() / "Documents"
         if not docs.exists():
@@ -222,8 +219,9 @@ def copy_with_cancel(source, destination, cancel_event, progress_callback=None,
 
 
 def process_videos(files, output_folder, mode="copy", progress_callback=None, cancel_event=None, rename_handler=None):
-    output_folder=Path(output_folder)
-    if mode=="copy": output_folder.mkdir(parents=True,exist_ok=True)
+    output_folder = Path(output_folder)
+    # Create the full destination tree before processing; never assume it exists.
+    output_folder.mkdir(parents=True, exist_ok=True)
     cancel_event=cancel_event or threading.Event()
     result={"success":[],"skipped":[],"errors":[],"cancelled":False}
     def safe_size(item):
@@ -757,7 +755,12 @@ class VIDScreen(BoxLayout):
             self.show_android_error(detail)
             return
         if not paths_or_error:
-            self.status.text = fa("فایلی انتخاب نشد")
+            duplicate_count = getattr(getattr(self, "_android_picker", None), "duplicate_count", 0)
+            if duplicate_count:
+                self.status.text = fa("فایل انتخاب‌شده قبلاً در فهرست وجود دارد")
+                self.show_duplicate_notice(duplicate_count)
+            else:
+                self.status.text = fa("فایلی انتخاب نشد")
             return
         incoming = [str(item) for item in paths_or_error]
         if getattr(self, "_android_picker", None) is not None:
@@ -765,12 +768,17 @@ class VIDScreen(BoxLayout):
         self.selected_paths = (list(dict.fromkeys(self.selected_paths + incoming))
                                if append else incoming)
         self.refresh_preview(append=append)
+        duplicate_count = getattr(getattr(self, "_android_picker", None), "duplicate_count", 0)
+        if duplicate_count:
+            self.show_duplicate_notice(duplicate_count)
 
     def open_chooser(self, folder_mode, append=False):
         if platform == "android":
             try:
                 from android_saf import AndroidSafPicker
-                picker = AndroidSafPicker(self._android_selection_ready)
+                if not append:
+                    self.android_uri_by_path.clear()
+                picker = AndroidSafPicker(self._android_selection_ready, self.android_uri_by_path)
                 self._android_picker = picker
                 if folder_mode:
                     picker.open_folder(append=append)

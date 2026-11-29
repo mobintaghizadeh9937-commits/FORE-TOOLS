@@ -27,8 +27,11 @@ def fa_lines(lines):
 
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
-FONT_REGULAR = FONT_DIR / "DejaVuSans.ttf"
-FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
+FONT_REGULAR = FONT_DIR / "NotoSansArabic-Regular.ttf"
+FONT_BOLD = FONT_DIR / "NotoSansArabic-Bold.ttf"
+if not FONT_REGULAR.exists() or not FONT_BOLD.exists():
+    FONT_REGULAR = FONT_DIR / "DejaVuSans.ttf"
+    FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
 FONT = "FORE"
 
 if FONT_REGULAR.exists() and FONT_BOLD.exists():
@@ -65,45 +68,33 @@ class ToolIcon(Widget):
         x, y = self.center
         unit = min(self.width, self.height, dp(58))
         scale = unit / dp(48)
-        w = h = unit
-        l, b = x - w / 2, y - h / 2
         d = lambda n: dp(n) * scale
-
+        l, b = x - unit / 2, y - unit / 2
         with self.canvas:
-            Color(0.04, 0.12, 0.16, 1)
-            if self.tool == "COMP":
-                Line(rounded_rectangle=(l+d(5), b+d(3), w-d(10), h-d(13), d(7)), width=2)
-                Line(points=[l+d(6), b+h-d(12), l+d(12), b+h-d(3),
-                             l+w-d(6), b+h-d(3), l+w-d(12), b+h-d(12)],
-                     close=True, width=2)
-                for i in range(3):
-                    Line(points=[l+d(13+i*11), b+h-d(12),
-                                 l+d(17+i*11), b+h-d(3)], width=1.8)
-            elif self.tool in ("MARK", "VID"):
-                Line(rounded_rectangle=(l+d(5), b+d(4), w-d(10), h-d(8), d(5)), width=2)
-                Line(points=[l+d(14), b+h-d(2), l+d(14), b+h+d(5)], width=2)
-                Line(points=[l+w-d(14), b+h-d(2), l+w-d(14), b+h+d(5)], width=2)
-                Line(points=[l+d(6), b+h-d(14), l+w-d(6), b+h-d(14)], width=2)
-                for row in range(2):
-                    for col in range(3):
-                        Ellipse(pos=(l+d(12+col*10), b+d(11+row*10)),
-                                size=(d(3.5), d(3.5)))
-                if self.tool == "VID":
-                    Line(points=[x-d(4), y-d(5), x+d(5), y, x-d(4), y+d(5)],
-                         close=True, width=1.8)
+            Color(0.035, 0.10, 0.13, 1)
+            if self.tool in ("MARK", "VID"):
+                Line(rounded_rectangle=(l+d(7), b+d(5), d(34), d(34), d(4)), width=2.1)
+                Line(points=[l+d(7), b+d(29), l+d(41), b+d(29)], width=2.1)
+                Line(points=[l+d(15), b+d(42), l+d(15), b+d(35)], width=2.2)
+                Line(points=[l+d(33), b+d(42), l+d(33), b+d(35)], width=2.2)
+                for yy in (b+d(22), b+d(15), b+d(9)):
+                    for xx in (l+d(15), l+d(24), l+d(33)):
+                        Ellipse(pos=(xx-d(1.2), yy-d(1.2)), size=(d(2.4), d(2.4)))
+            elif self.tool == "COMP":
+                Line(rounded_rectangle=(l+d(7), b+d(7), d(34), d(27), d(4)), width=2.1)
+                Line(points=[l+d(7), b+d(29), l+d(12), b+d(39), l+d(36), b+d(39), l+d(41), b+d(29)], width=2.1)
+                Line(points=[l+d(7), b+d(29), l+d(41), b+d(29)], width=2.1)
+                for xx in (l+d(13), l+d(23), l+d(33)):
+                    Line(points=[xx, b+d(29), xx+d(4), b+d(39)], width=1.7)
             elif self.tool in ("IMG", "WRITE"):
-                Line(rounded_rectangle=(l+d(5), b+d(4), w-d(10), h-d(8), d(5)), width=2)
-                Ellipse(pos=(x+d(5), y+d(7)), size=(d(7), d(7)))
-                Line(points=[l+d(10), b+d(12), l+d(20), b+d(23),
-                             l+d(27), b+d(16), l+w-d(10), b+d(29)], width=2.2)
-                if self.tool == "WRITE":
-                    Line(points=[l+d(9), b-d(2), l+w-d(9), b-d(2)], width=2)
+                Line(rounded_rectangle=(l+d(6), b+d(5), d(36), d(38), d(4)), width=2.1)
+                Ellipse(pos=(l+d(28), b+d(28)), size=(d(5), d(5)))
+                Line(points=[l+d(10), b+d(11), l+d(19), b+d(22), l+d(25), b+d(16), l+d(36), b+d(27)], width=2.1)
             elif self.tool == "MERGE":
-                Line(rounded_rectangle=(l+d(3), b+d(23), d(20), d(21), d(5)), width=2)
-                Line(rounded_rectangle=(l+d(25), b+d(3), d(20), d(21), d(5)), width=2)
-                Line(points=[l+d(13), b+d(22), l+d(13), b+d(15),
-                             l+d(28), b+d(15), l+d(28), b+d(9)], width=2)
-                Line(points=[l+d(23), b+d(14), l+d(28), b+d(9), l+d(33), b+d(14)], width=2)
+                Line(rounded_rectangle=(l+d(4), b+d(25), d(17), d(17), d(4)), width=2.1)
+                Line(rounded_rectangle=(l+d(27), b+d(5), d(17), d(17), d(4)), width=2.1)
+                Line(points=[l+d(20), b+d(34), l+d(27), b+d(27), l+d(27), b+d(20)], width=2.1)
+                Line(points=[l+d(22), b+d(20), l+d(27), b+d(27), l+d(32), b+d(20)], width=2.1)
 
 
 class ToolCard(ButtonBehavior, BoxLayout):
